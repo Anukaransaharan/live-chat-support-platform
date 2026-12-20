@@ -57,6 +57,8 @@ services:
         ADMIN_NAME: ${ADMIN_NAME}
         ADMIN_EMAIL: ${ADMIN_EMAIL}
         ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+        WIDGET_HOST: ${WIDGET_HOST}
+        API_HOST: ${API_HOST}
 
     ports:
       - "127.0.0.1:8000:8000"

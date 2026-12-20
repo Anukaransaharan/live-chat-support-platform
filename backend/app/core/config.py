@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     ADMIN_NAME: str
     ADMIN_EMAIL: str
     ADMIN_PASSWORD: str
+    WIDGET_HOST: str
+    API_HOST: str
 
 
 settings = Settings()
