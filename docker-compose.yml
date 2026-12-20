@@ -42,12 +42,21 @@ services:
     volumes:
       - ./backend:/app
 
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-    
+    command: >
+      sh -c "alembic upgrade head &&
+      python -m scripts.seed_admin &&
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/app"
+          
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      REDIS_URL: ${REDIS_URL}
-      WATCHFILES_FORCE_POLLING: "true"
+        DATABASE_URL: ${DATABASE_URL}
+        REDIS_URL: ${REDIS_URL}
+        JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+        JWT_ALGORITHM: ${JWT_ALGORITHM}
+        ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
+        WATCHFILES_FORCE_POLLING: "true"
+        ADMIN_NAME: ${ADMIN_NAME}
+        ADMIN_EMAIL: ${ADMIN_EMAIL}
+        ADMIN_PASSWORD: ${ADMIN_PASSWORD}
 
     ports:
       - "127.0.0.1:8000:8000"
