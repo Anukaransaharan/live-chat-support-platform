@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 
 from app.core.database import engine
+from app.core.redis import redis_client
 
 
 logger = logging.getLogger(__name__)
@@ -13,8 +14,11 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    yield
-    await engine.dispose()
+    try:
+        yield
+    finally:
+        await redis_client.aclose()
+        await engine.dispose()
 
 
 app = FastAPI(
@@ -27,7 +31,7 @@ app = FastAPI(
 @app.get("/")
 async def root():
     return {
-        "message": "Live Chat Support API is running",
+        "message": "Hot reloading is working!",
         "instance": socket.gethostname()
     }
 
@@ -46,16 +50,28 @@ async def readiness_check():
         async with engine.connect() as connection:
             await connection.execute(text("SELECT 1"))
 
-        return {
-            "status": "ready",
-            "postgres": "connected",
-            "instance": socket.gethostname()
-        }
-
     except Exception:
-        logger.exception("Database readiness check failed")
+        logger.exception("PostgreSQL connection failed")
 
         raise HTTPException(
             status_code=503,
-            detail="Database unavailable"
+            detail="PostgreSQL unavailable"
         )
+
+    try:
+        await redis_client.ping()
+
+    except Exception:
+        logger.exception("Redis connection failed")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Redis unavailable"
+        )
+
+    return {
+        "status": "ready",
+        "postgres": "connected",
+        "redis": "connected",
+        "instance": socket.gethostname()
+    }

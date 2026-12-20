@@ -39,8 +39,15 @@ services:
 
     restart: unless-stopped
 
+    volumes:
+      - ./backend:/app
+
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    
     environment:
       DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      WATCHFILES_FORCE_POLLING: "true"
 
     ports:
       - "127.0.0.1:8000:8000"
