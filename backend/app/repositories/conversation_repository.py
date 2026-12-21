@@ -1,14 +1,26 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.conversation import Conversation, ConversationStatus
-from app.models.conversation import Conversation
-from app.models.user import User, UserRole
 from app.models.inbox_agent import InboxAgent
-from app.models.conversation import ConversationStatus
+from app.models.user import User, UserRole
 from app.schemas.conversation import ConversationFilter
+
+
+async def assign_if_waiting(conversation_id: UUID, agent_id: UUID, db: AsyncSession) -> bool:
+    statement = (
+        update(Conversation)
+        .where(
+            Conversation.id == conversation_id,
+            Conversation.assigned_to.is_(None),
+            Conversation.status == ConversationStatus.OPEN,
+        )
+        .values(assigned_to=agent_id)
+        .returning(Conversation.id)
+    )
+    return await db.scalar(statement) is not None
 
 
 async def create_conversation(
@@ -78,3 +90,31 @@ async def get_staff_conversations(
 
     result = await db.scalars(statement)
     return list(result.all())
+
+
+# find the agents open conversations
+async def count_agent_open_conversations(user_id: UUID, db: AsyncSession) -> int:
+
+    statement = select(func.count(Conversation.id)).where(
+        Conversation.assigned_to == user_id,
+        Conversation.status == ConversationStatus.OPEN,
+    )
+
+    return await db.scalar(statement)
+
+
+async def get_unassigned_conversations(db: AsyncSession) -> list[Conversation]:
+
+    statement = (
+        select(Conversation)
+        .where(
+            Conversation.assigned_to.is_(None),
+            Conversation.status == ConversationStatus.OPEN,
+        )
+        .order_by(Conversation.created_at.asc())
+    )
+
+    result = await db.scalars(statement)
+
+    return list(result.all())
+

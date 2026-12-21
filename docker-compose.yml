@@ -33,6 +33,7 @@ services:
       retries: 5
 
   backend-1:
+    image: &backend-image ${COMPOSE_PROJECT_NAME}-backend-1
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -47,7 +48,7 @@ services:
       python -m scripts.seed_admin &&
       uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/app"
           
-    environment:
+    environment: &backend-environment
         DATABASE_URL: ${DATABASE_URL}
         REDIS_URL: ${REDIS_URL}
         JWT_SECRET_KEY: ${JWT_SECRET_KEY}
@@ -74,6 +75,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  celery-worker:
+    image: *backend-image
+    pull_policy: never
+    restart: unless-stopped
+    environment: *backend-environment
+    volumes:
+      - ./backend:/app
+    command: >
+      celery -A app.core.celery_app:celery_app worker
+      --queues=assignment --pool=solo --concurrency=1 --prefetch-multiplier=1
+      --loglevel=INFO
+    depends_on:
+      backend-1:
+        condition: service_healthy
+
+  celery-beat:
+    image: *backend-image
+    pull_policy: never
+    restart: unless-stopped
+    environment: *backend-environment
+    volumes:
+      - ./backend:/app
+    command: >
+      celery -A app.core.celery_app:celery_app beat
+      --schedule=/tmp/celerybeat-schedule --loglevel=INFO
+    depends_on:
+      celery-worker:
+        condition: service_started
 
 volumes:
   postgres_data:

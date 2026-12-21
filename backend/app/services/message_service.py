@@ -2,16 +2,21 @@ from uuid import UUID
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
 from app.models.message import Message, SenderType
+from app.models.conversation_activity import ActivityEventType
+from app.services.conversation_activity_service import record_activity
+from app.websockets.staff_activity import notify_staff
 from app.models.user import User
 from app.models.visitor import Visitor
 from app.schemas.message import MessageCreate
 
 from app.repositories.message_repository import (
     create_message,
+    get_last_staff_message,
     get_message_by_client_id,
     get_conversation_messages,
 )
@@ -43,10 +48,14 @@ def validate_existing_message(
 
 
 async def send_message(
-    conversation_id: UUID, data: MessageCreate, sender: User | Visitor, db: AsyncSession
-) -> Message:
+    conversation_id: UUID,
+    data: MessageCreate,
+    sender: User | Visitor,
+    sender_type: str,
+    db: AsyncSession,
+) -> tuple[Message, bool]:
 
-    if isinstance(sender, User):
+    if sender_type == SenderType.STAFF:
         conversation = await check_staff_conversation_access(
             conversation_id, sender, db
         )
@@ -55,7 +64,7 @@ async def send_message(
         sender_user_id = sender.id
         sender_visitor_id = None
 
-    else:
+    elif sender_type == SenderType.VISITOR:
         conversation = await check_visitor_conversation_access(
             conversation_id, sender, db
         )
@@ -63,6 +72,8 @@ async def send_message(
         sender_name = sender.name or "Anonymous"
         sender_user_id = None
         sender_visitor_id = sender.id
+    else:
+        raise HTTPException(403, "Invalid sender type")
 
     content = data.content.strip()
 
@@ -76,9 +87,10 @@ async def send_message(
     )
 
     if existing_message:
-        return validate_existing_message(
+        message = validate_existing_message(
             existing_message, sender_type, sender_id, content
         )
+        return message, False
 
     message = Message(
         conversation_id=conversation_id,
@@ -90,13 +102,27 @@ async def send_message(
         client_message_id=data.client_message_id,
     )
 
+    activity = None
+    previous_message = None
     try:
+        if sender_type == SenderType.STAFF:
+            # Serialize staff replies and timestamp them after waiting for the lock.
+            await db.refresh(conversation, with_for_update=True)
+            previous_message = await get_last_staff_message(conversation_id, db)
+            message.created_at = func.clock_timestamp()
+
         message = await create_message(message, db)
 
         conversation.last_message_at = datetime.now(timezone.utc)
 
+        if previous_message is not None and previous_message.sender_user_id != sender_id:
+            activity = await record_activity(
+                conversation_id, ActivityEventType.RESPONDER_CHANGED, db,
+                actor_id=sender_id, previous_agent_id=previous_message.sender_user_id,
+                target_agent_id=sender_id,
+            )
+
         await db.commit()
-        return message
 
     except IntegrityError:
         await db.rollback()
@@ -106,15 +132,20 @@ async def send_message(
         )
 
         if existing_message:
-            return validate_existing_message(
+            message = validate_existing_message(
                 existing_message, sender_type, sender_id, content
             )
+            return message, False
 
         raise
 
     except Exception:
         await db.rollback()
         raise
+
+    if activity:
+        await notify_staff(activity)
+    return message, True
 
 
 async def get_message_history(

@@ -14,6 +14,8 @@ from app.api.v1.endpoints.inboxes import router as inboxes_router
 from app.api.v1.endpoints import conversations
 
 from app.api.v1.endpoints import widget
+from app.api.v1.endpoints import presence
+from app.websockets import websocket
 
 logger = logging.getLogger(__name__)
 
@@ -73,3 +75,5 @@ app.include_router(agents_router, prefix="/api/v1")
 app.include_router(inboxes_router, prefix="/api/v1")
 app.include_router(widget.router, prefix="/api/v1")
 app.include_router(conversations.router, prefix="/api/v1")
+app.include_router(websocket.router, prefix="/api/v1")
+app.include_router(presence.router, prefix="/api/v1")

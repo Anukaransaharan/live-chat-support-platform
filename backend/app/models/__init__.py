@@ -6,3 +6,4 @@ from app.models.visitor import Visitor
 from app.models.visitor_session import VisitorSession
 from app.models.conversation import Conversation
 from app.models.message import Message
+from app.models.conversation_activity import ConversationActivity

@@ -15,10 +15,14 @@ from app.schemas.conversation import (
 )
 from app.services.conversation_service import (
     list_staff_conversations,
+    transfer_conversation,
     update_conversation_status,
 )
 from app.schemas.message import MessageResponse
 from app.services.message_service import get_message_history
+from app.schemas.transfer import ConversationTransfer
+from app.schemas.conversation_activity import ConversationActivityResponse
+from app.services.conversation_activity_service import get_activity_history
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -51,3 +55,22 @@ async def get_staff_messages(
     db: AsyncSession = Depends(get_db),
 ):
     return await get_message_history(conversation_id, user, db)
+
+
+@router.post("/{conversation_id}/transfer", response_model=ConversationResponse)
+async def transfer(
+    conversation_id: UUID,
+    data: ConversationTransfer,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await transfer_conversation(conversation_id, data, user, db)
+
+
+@router.get("/{conversation_id}/activities", response_model=list[ConversationActivityResponse])
+async def get_activities(
+    conversation_id: UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_activity_history(conversation_id, user, db)
