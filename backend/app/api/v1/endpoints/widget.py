@@ -9,6 +9,12 @@ from app.schemas.visitor_session import VisitorSessionCreate, VisitorSessionResp
 
 from app.services.visitor_session_service import start_visitor_session
 
+from app.models.visitor import Visitor
+from app.utils.visitor_helpers import get_current_visitor
+from app.schemas.conversation import ConversationResponse
+from app.services.conversation_service import start_conversation
+from app.services.conversation_service import list_visitor_conversations
+
 router = APIRouter(prefix="/widget", tags=["Widget"])
 
 
@@ -28,3 +34,17 @@ async def create_session(
     origin = request.headers.get("origin")
 
     return await start_visitor_session(data, origin, db)
+
+
+@router.post("/conversations", response_model=ConversationResponse, status_code=201)
+async def create_conversation(
+    visitor: Visitor = Depends(get_current_visitor), db: AsyncSession = Depends(get_db)
+):
+    return await start_conversation(visitor, db)
+
+
+@router.get("/conversations", response_model=list[ConversationResponse])
+async def get_conversations(
+    visitor: Visitor = Depends(get_current_visitor), db: AsyncSession = Depends(get_db)
+):
+    return await list_visitor_conversations(visitor, db)

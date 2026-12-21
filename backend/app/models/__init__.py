@@ -4,3 +4,4 @@ from app.models.inbox_agent import InboxAgent
 from app.models.pre_chat_field import PreChatField, FieldType
 from app.models.visitor import Visitor
 from app.models.visitor_session import VisitorSession
+from app.models.conversation import Conversation
