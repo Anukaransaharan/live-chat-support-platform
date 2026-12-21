@@ -12,7 +12,6 @@ class ConversationResponse(BaseModel):
     visitor_id: UUID
     assigned_to: UUID | None
     status: ConversationStatus
-    last_message_sequence: int
     last_message_at: datetime | None
     resolved_at: datetime | None
     created_at: datetime

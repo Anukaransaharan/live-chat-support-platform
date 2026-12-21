@@ -14,6 +14,8 @@ from app.utils.visitor_helpers import get_current_visitor
 from app.schemas.conversation import ConversationResponse
 from app.services.conversation_service import start_conversation
 from app.services.conversation_service import list_visitor_conversations
+from app.schemas.message import MessageResponse
+from app.services.message_service import get_message_history
 
 router = APIRouter(prefix="/widget", tags=["Widget"])
 
@@ -48,3 +50,14 @@ async def get_conversations(
     visitor: Visitor = Depends(get_current_visitor), db: AsyncSession = Depends(get_db)
 ):
     return await list_visitor_conversations(visitor, db)
+
+
+@router.get(
+    "/conversations/{conversation_id}/messages", response_model=list[MessageResponse]
+)
+async def get_visitor_messages(
+    conversation_id: UUID,
+    visitor: Visitor = Depends(get_current_visitor),
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_message_history(conversation_id, visitor, db)
