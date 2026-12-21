@@ -11,6 +11,12 @@ from app.repositories.inbox_repository import get_all_inboxes, get_by_id
 from app.schemas.inbox import InboxUpdate
 from app.repositories.inbox_repository import update_inbox
 from app.core.config import settings
+from app.models.user import User, UserRole
+
+from app.repositories.inbox_repository import (
+    get_all_inboxes,
+    get_agent_inboxes
+)
 
 
 async def add_inbox(data: InboxCreate, db: AsyncSession) -> Inbox:
@@ -41,9 +47,15 @@ async def add_inbox(data: InboxCreate, db: AsyncSession) -> Inbox:
     return inbox
 
 
-async def list_inboxes(db: AsyncSession) -> list[Inbox]:
+async def list_inboxes(user: User, db: AsyncSession) -> list[Inbox]:
 
-    return await get_all_inboxes(db)
+    if user.role == UserRole.ADMIN:
+        return await get_all_inboxes(db)
+
+    if user.all_inbox_access:
+        return await get_all_inboxes(db)
+
+    return await get_agent_inboxes(user.id, db)
 
 
 async def get_inbox_details(inbox_id: UUID, db: AsyncSession) -> Inbox:

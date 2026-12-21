@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.user import User
+from app.schemas.inbox import InboxResponse
+from app.services.inbox_agent_service import list_agent_inboxes
 from app.schemas.agent import AgentCreate, AgentResponse, AgentStatusUpdate, AgentUpdate
 from app.services.agent_service import (
     create_agent,
@@ -42,6 +44,15 @@ async def get_agent(
     admin: User = Depends(check_admin_role),
 ):
     return await get_agent_details(agent_id, db)
+
+
+@router.get("/{agent_id}/inboxes", response_model=list[InboxResponse])
+async def get_agent_inboxes(
+    agent_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(check_admin_role),
+):
+    return await list_agent_inboxes(agent_id, db)
 
 
 @router.patch("/{agent_id}", response_model=AgentResponse)

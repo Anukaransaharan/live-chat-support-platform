@@ -14,6 +14,15 @@ from app.services.inbox_service import edit_inbox
 from app.schemas.inbox import InboxStatusUpdate
 from app.services.inbox_service import update_inbox_status
 from app.services.inbox_service import generate_widget_snippet
+from app.schemas.inbox_agent import InboxAgentCreate, InboxAgentResponse
+from app.schemas.agent import AgentResponse
+from app.utils.auth_helpers import get_current_user
+
+from app.services.inbox_agent_service import (
+    assign_agent_to_inbox,
+    list_inbox_agents,
+    remove_agent_from_inbox,
+)
 
 router = APIRouter(prefix="/inboxes", tags=["Inboxes"])
 
@@ -27,11 +36,11 @@ async def create_inbox(
     return await add_inbox(data, db)
 
 
-@router.get("", response_model=list[InboxResponse], status_code=status.HTTP_200_OK)
+@router.get("", response_model=list[InboxResponse])
 async def get_inboxes(
-    db: AsyncSession = Depends(get_db), admin: User = Depends(check_admin_role)
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
 ):
-    return await list_inboxes(db)
+    return await list_inboxes(user, db)
 
 
 @router.get("/{inbox_id}", response_model=InboxResponse, status_code=status.HTTP_200_OK)
@@ -66,10 +75,44 @@ async def change_inbox_status(
 ):
     return await update_inbox_status(inbox_id, data.is_active, db)
 
+
 @router.get("/{inbox_id}/snippet")
 async def get_widget_snippet(
     inbox_id: UUID,
     db: AsyncSession = Depends(get_db),
-    admin: User = Depends(check_admin_role)
+    admin: User = Depends(check_admin_role),
 ):
     return await generate_widget_snippet(inbox_id, db)
+
+
+@router.get("/{inbox_id}/agents", response_model=list[AgentResponse])
+async def get_inbox_agents(
+    inbox_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(check_admin_role),
+):
+    return await list_inbox_agents(inbox_id, db)
+
+
+@router.post(
+    "/{inbox_id}/agents",
+    response_model=InboxAgentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def assign_agent(
+    inbox_id: UUID,
+    data: InboxAgentCreate,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(check_admin_role),
+):
+    return await assign_agent_to_inbox(inbox_id, data, db)
+
+
+@router.delete("/{inbox_id}/agents/{agent_id}", status_code=status.HTTP_200_OK)
+async def remove_inbox_agent(
+    inbox_id: UUID,
+    agent_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(check_admin_role),
+):
+    await remove_agent_from_inbox(inbox_id, agent_id, db)
