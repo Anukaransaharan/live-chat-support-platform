@@ -11,6 +11,7 @@ from app.core.redis import redis_client
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.agents import router as agents_router
 from app.api.v1.endpoints.inboxes import router as inboxes_router
+from app.api.v1.endpoints import widget
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,9 @@ async def readiness_check():
         "instance": socket.gethostname(),
     }
 
+
 # here start the main apis
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(agents_router, prefix="/api/v1")
 app.include_router(inboxes_router, prefix="/api/v1")
+app.include_router(widget.router, prefix="/api/v1")

@@ -6,12 +6,13 @@ class Settings(BaseSettings):
     REDIS_URL: str
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 600
     ADMIN_NAME: str
     ADMIN_EMAIL: str
     ADMIN_PASSWORD: str
     WIDGET_HOST: str
-    API_HOST: str
+    API_HOST: str   
+    VISITOR_TOKEN_EXPIRE_HOURS: int = 24
 
 
 settings = Settings()

@@ -44,3 +44,10 @@ async def update_inbox(inbox: Inbox, db: AsyncSession) -> Inbox:
     await db.refresh(inbox)
 
     return inbox
+
+
+async def get_inbox_by_widget_key(widget_key: UUID, db: AsyncSession) -> Inbox | None:
+
+    result = await db.execute(select(Inbox).where(Inbox.widget_key == widget_key))
+
+    return result.scalar_one_or_none()
