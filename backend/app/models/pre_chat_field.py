@@ -31,72 +31,42 @@ class PreChatField(Base):
     __tablename__ = "pre_chat_fields"
 
     __table_args__ = (
-        CheckConstraint(
-            "position >= 0",
-            name="ck_pre_chat_fields_position"
-        ),
-        Index(
-            "ix_pre_chat_fields_inbox_position",
-            "inbox_id",
-            "position"
-        ),
+        Index("ix_pre_chat_fields_inbox_position", "inbox_id", "position"),
+        CheckConstraint("position >= 0", name="ck_pre_chat_field_position"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
 
     inbox_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("inboxes.id", ondelete="CASCADE"),
-        nullable=False
+        UUID(as_uuid=True), ForeignKey("inboxes.id", ondelete="CASCADE"), nullable=False
     )
 
-    label: Mapped[str] = mapped_column(
-        String(150),
-        nullable=False
-    )
+    label: Mapped[str] = mapped_column(String(150), nullable=False)
 
     field_type: Mapped[FieldType] = mapped_column(
         SQLAlchemyEnum(
             FieldType,
             name="pre_chat_field_type",
-            values_callable=lambda enum: [
-                member.value for member in enum
-            ]
+            values_callable=lambda enum: [member.value for member in enum],
         ),
-        nullable=False
+        nullable=False,
     )
 
-    is_required: Mapped[bool] = mapped_column(
-        Boolean,
-        default=False,
-        nullable=False
-    )
+    is_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    options: Mapped[list[str]] = mapped_column(
-        JSONB,
-        default=list,
-        nullable=False
-    )
+    options: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)
 
-    position: Mapped[int] = mapped_column(
-        Integer,
-        default=0,
-        nullable=False
-    )
+    position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
-        nullable=False
+        nullable=False,
     )

@@ -17,6 +17,13 @@ from app.services.inbox_service import generate_widget_snippet
 from app.schemas.inbox_agent import InboxAgentCreate, InboxAgentResponse
 from app.schemas.agent import AgentResponse
 from app.utils.auth_helpers import get_current_user
+from app.schemas.pre_chat_field import PreChatFieldCreate, PreChatFieldResponse
+from app.services.pre_chat_field_service import add_field
+from app.services.pre_chat_field_service import list_fields
+from fastapi import Response
+from app.schemas.pre_chat_field import PreChatFieldUpdate
+from app.services.pre_chat_field_service import edit_field, remove_field
+
 
 from app.services.inbox_agent_service import (
     assign_agent_to_inbox,
@@ -116,3 +123,49 @@ async def remove_inbox_agent(
     admin: User = Depends(check_admin_role),
 ):
     await remove_agent_from_inbox(inbox_id, agent_id, db)
+
+
+@router.post(
+    "/{inbox_id}/fields",
+    response_model=PreChatFieldResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_pre_chat_field(
+    inbox_id: UUID,
+    data: PreChatFieldCreate,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(check_admin_role),
+):
+    return await add_field(inbox_id, data, db)
+
+
+@router.get("/{inbox_id}/fields", response_model=list[PreChatFieldResponse])
+async def get_pre_chat_fields(
+    inbox_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(check_admin_role),
+):
+    return await list_fields(inbox_id, db)
+
+
+@router.patch("/{inbox_id}/fields/{field_id}", response_model=PreChatFieldResponse)
+async def update_pre_chat_field(
+    inbox_id: UUID,
+    field_id: UUID,
+    data: PreChatFieldUpdate,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(check_admin_role),
+):
+    return await edit_field(inbox_id, field_id, data, db)
+
+
+@router.delete("/{inbox_id}/fields/{field_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_pre_chat_field(
+    inbox_id: UUID,
+    field_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(check_admin_role),
+):
+    await remove_field(inbox_id, field_id, db)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
