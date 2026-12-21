@@ -1,0 +1,81 @@
+.management .page-title, .management .dialog-title, .management footer, .management .actions, .theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.management .page-title, .management .dialog-title {
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.management h1, .management h2 { margin: 0; }
+.management h2 { font-size: 20px; }
+.management button { border: 1px solid var(--line); padding: 8px 13px; white-space: nowrap; }
+.management .primary, .management .remove { color: white; border-color: transparent; background: var(--accent); }
+.management .primary:hover { background: #1947bc; }
+.management .danger { color: #b42318; }
+.management .remove, .management .remove:hover { background: #b42318; }
+.management .feedback { padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; }
+.management [role="status"].feedback { background: #e4f6ef; color: #126342; }
+.management [role="alert"] { background: #fff0ee; }
+.table-wrap { border-radius: 12px; border: 1px solid var(--line); background: white; overflow-x: auto; }
+.management table { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
+.management th, .management td { padding: 16px; }
+.management thead { background: #f9fafc; color: #586981; font-size: 13px; white-space: nowrap; }
+.management tbody :is(th,td) { border-top: 1px solid var(--line); min-width: 100px; overflow-wrap: anywhere; }
+.management td { color: #485971; }
+.management td:nth-child(2) { min-width: 170px; }
+.management .actions { gap: 4px; }
+.management .actions button { border: 0; font-size: 13px; padding: 7px; }
+.management .actions button:first-child { color: var(--accent); }
+.badge { display: inline-block; padding: 4px 10px; border-radius: 24px; font-size: 12px; font-weight: 600; background: #edf0f5; }
+.badge.enabled { background: #e4f6ef; color: #126342; }
+.management dialog {
+  width: min(520px, 94vw);
+  max-height: 92dvh;
+  padding: clamp(18px, 4vw, 28px);
+  color: inherit;
+  border: 0;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.management dialog::backdrop { background: #14264166; }
+.management .dialog-title button { border: 0; font-size: 22px; padding: 0 9px; }
+.management form { display: grid; gap: 16px; }
+.management label { margin: 0; }
+.management input:not([type="checkbox"]), .management textarea {
+  display: block;
+  margin-top: 5px;
+  min-height: 42px;
+  padding: 9px 12px;
+  width: 100%;
+  font: 400 15px/1.45 system-ui, sans-serif;
+  color: inherit;
+  border-radius: 8px;
+  border: 1px solid #c6d1e1;
+}
+.management textarea { resize: vertical; }
+.management textarea[readonly] { font: 13px/1.6 monospace; background: #f6f8fb; margin: 16px 0; }
+.management .hint, .management fieldset p { display: block; font-size: 13px; font-weight: 400; color: #566780; }
+.management .theme { align-items: flex-end; }
+.origin-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
+.origin-row input { min-width: 0; }
+.theme label { flex: 1; }
+.management .theme input[type="color"] { width: 52px; padding: 3px; background: white; cursor: pointer; }
+.management fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.management legend { font-size: 14px; font-weight: 600; }
+.management label:has([type="checkbox"]) { display: flex; align-items: center; gap: 10px; font-weight: 450; padding: 6px 0; }
+.management input[type="checkbox"] { margin: 0; width: 16px; flex: none; min-height: 16px; height: 16px; accent-color: var(--accent); }
+.memberships { max-height: 180px; overflow: auto; }
+.management footer { justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--line); }
+.management dialog > footer, .management dialog > .feedback { margin-top: 18px; }
+
+@media (max-width: 680px) {
+  .management table, .management tbody, .management tr { display: block; }
+  .management thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .management tr { padding: 12px 16px; }
+  .management tr + tr { border-top: 1px solid var(--line); }
+  .management tbody :is(th,td) { display: block; border: 0; padding: 4px 0; }
+  .management tbody th { font-size: 16px; }
+  .management td[data-label]::before { content: attr(data-label) " · "; color: #566780; }
+  .management .actions { flex-wrap: wrap; }
+}
