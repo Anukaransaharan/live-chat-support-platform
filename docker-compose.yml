@@ -47,19 +47,19 @@ services:
       sh -c "alembic upgrade head &&
       python -m scripts.seed_admin &&
       uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/app"
-          
+
     environment: &backend-environment
-        DATABASE_URL: ${DATABASE_URL}
-        REDIS_URL: ${REDIS_URL}
-        JWT_SECRET_KEY: ${JWT_SECRET_KEY}
-        JWT_ALGORITHM: ${JWT_ALGORITHM}
-        ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
-        WATCHFILES_FORCE_POLLING: "true"
-        ADMIN_NAME: ${ADMIN_NAME}
-        ADMIN_EMAIL: ${ADMIN_EMAIL}
-        ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-        WIDGET_HOST: ${WIDGET_HOST}
-        API_HOST: ${API_HOST}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
+      WATCHFILES_FORCE_POLLING: "true"
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      WIDGET_HOST: ${WIDGET_HOST}
+      API_HOST: ${API_HOST}
 
     ports:
       - "127.0.0.1:8000:8000"
@@ -71,10 +71,34 @@ services:
         condition: service_healthy
 
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/live')"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/live')",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  backend-2:
+    extends:
+      service: backend-1
+
+    ports: !override
+      - "127.0.0.1:8001:8000"
+
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --reload-dir /app/app
+
+    depends_on:
+      backend-1:
+        condition: service_healthy
 
   celery-worker:
     image: *backend-image
@@ -104,6 +128,18 @@ services:
     depends_on:
       celery-worker:
         condition: service_started
+
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      backend-1:
+        condition: service_healthy
+      backend-2:
+        condition: service_healthy
 
 volumes:
   postgres_data:

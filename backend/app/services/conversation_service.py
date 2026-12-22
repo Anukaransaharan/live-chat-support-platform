@@ -23,7 +23,7 @@ from app.schemas.transfer import ConversationTransfer
 from app.services.conversation_activity_service import record_activity
 from app.utils.conversation_helpers import check_staff_conversation_access
 from app.websockets.staff_activity import notify_staff
-from app.websockets.websocket import broadcast
+from app.websockets.pubsub import publish_event
 
 
 async def start_conversation(visitor: Visitor, db: AsyncSession) -> Conversation:
@@ -120,10 +120,7 @@ async def update_conversation_status(
         raise
 
     if activity:
-        await broadcast(conversation_id, {
-            "event": "conversation_status",
-            "data": {"conversation_id": str(conversation_id), "status": status.value},
-        })
+        await publish_event(conversation_id, "conversation_status", {"status": status.value})
         await notify_staff(activity)
     return conversation
 

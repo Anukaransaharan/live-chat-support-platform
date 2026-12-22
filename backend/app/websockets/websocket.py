@@ -1,3 +1,5 @@
+import logging
+from contextlib import suppress
 from json import JSONDecodeError
 from uuid import UUID
 from fastapi import HTTPException, WebSocket
@@ -6,9 +8,11 @@ from pydantic import ValidationError
 from app.core.database import AsyncSessionLocal
 from app.schemas.message import MessageCreate, MessageResponse
 from app.services.message_service import send_message
+from app.websockets.pubsub import publish_event
 from app.websockets.staff_activity import staff_connections
 from app.websockets.authentication import authenticate_websocket, check_websocket_access
 
+logger = logging.getLogger(__name__)
 active_connections: dict[UUID, set[WebSocket]] = {}
 
 router = APIRouter(tags=["WebSocket"])
@@ -44,9 +48,18 @@ async def broadcast(conversation_id: UUID, data: dict):
 
     for websocket in connections:
         try:
+            async with AsyncSessionLocal() as db:
+                sender, kind = await authenticate_websocket(websocket.query_params["token"], db)
+                await check_websocket_access(conversation_id, sender, kind, db)
             await websocket.send_json(data)
+        except WebSocketException:
+            disconnect(conversation_id, websocket)
+            with suppress(RuntimeError, OSError):
+                await websocket.close(code=1008)
         except (RuntimeError, OSError):
             disconnect(conversation_id, websocket)
+        except Exception:
+            logger.exception("Could not deliver event for %s", conversation_id)
 
 
 @router.websocket("/ws/conversations/{conversation_id}")
@@ -104,11 +117,9 @@ async def conversation_websocket(
                 continue
 
             payload = response.model_dump(mode="json")
-            if is_new:
-                await broadcast(
-                    conversation_id, {"event": "new_message", "data": payload}
-                )
-            else:
+            # send_message has committed. Only the subscriber fans out new messages.
+            published = is_new and await publish_event(conversation_id, "new_message", payload)
+            if not published or websocket.app.state.chat_subscriber.done():
                 await websocket.send_json({"event": "message_saved", "data": payload})
 
     except WebSocketException as error:

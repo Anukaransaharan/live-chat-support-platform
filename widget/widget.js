@@ -2,7 +2,9 @@
   'use strict'
   const script = document.currentScript
   const { widgetKey: key, apiUrl } = script.dataset
-  const base = new URL(apiUrl || '/', script.src).href.replace(/\/+$/, '').replace(/\/api\/v1$/, '') + '/api/v1'
+  const scriptUrl = new URL(script.src)
+  const local = ['localhost', '127.0.0.1'].includes(scriptUrl.hostname)
+  const base = new URL(apiUrl || (local ? 'http://localhost:8080' : '/'), scriptUrl).href.replace(/\/+$/, '').replace(/\/api\/v1$/, '') + '/api/v1'
   const storageKey = 'live-chat:' + base + ':' + key
   const host = document.createElement('div')
   const root = host.attachShadow({ mode: 'open' })

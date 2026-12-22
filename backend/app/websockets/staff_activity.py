@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 staff_connections: dict[UUID, set[WebSocket]] = {}
 
 
-async def notify_staff(activity: ConversationActivity):
+async def notify_staff(activity: ConversationActivity | ConversationActivityResponse):
     conversation_id = activity.conversation_id
     connections = staff_connections.get(conversation_id)
     if not connections:

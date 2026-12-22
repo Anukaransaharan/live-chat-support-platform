@@ -1,3 +1,4 @@
+import asyncio
 import socket
 import logging
 
@@ -21,15 +22,22 @@ from app.api.v1.endpoints import conversations
 from app.api.v1.endpoints import widget
 from app.api.v1.endpoints import presence
 from app.websockets import websocket
+from app.websockets.subscriber import subscribe
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    ready = asyncio.Event()
+    task = asyncio.create_task(subscribe(ready), name="chat-subscriber")
+    app.state.chat_subscriber = task
     try:
+        await ready.wait()
         yield
     finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
         await redis_client.aclose()
         await engine.dispose()
 

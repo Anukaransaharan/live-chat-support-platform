@@ -1,7 +1,8 @@
 import axios from 'axios'
 
+const host = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '').replace(/\/api\/v1$/, '')
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
+  baseURL: host + '/api/v1',
   timeout: 10000,
 })
 
