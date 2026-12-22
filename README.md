@@ -32,7 +32,7 @@ Replace the example database password in **both** `POSTGRES_PASSWORD` and `DATAB
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Add these three entries to `.env`. The email is an example login. Choose your own password before first startup.
+Review these three entries in `.env`. The email is an example login. Choose your own password before first startup.
 
 ```dotenv
 ADMIN_NAME=Local Admin
