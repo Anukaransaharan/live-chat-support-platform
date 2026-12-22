@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
 from app.models.message import Message, SenderType
+from app.models.conversation import ConversationStatus
 from app.models.conversation_activity import ActivityEventType
 from app.services.conversation_activity_service import record_activity
 from app.websockets.staff_activity import notify_staff
@@ -105,9 +106,11 @@ async def send_message(
     activity = None
     previous_message = None
     try:
+        # Serialize sends with status changes so a resolved chat cannot accept a new visitor reply.
+        await db.refresh(conversation, with_for_update=True)
+        if sender_type == SenderType.VISITOR and conversation.status == ConversationStatus.RESOLVED:
+            raise HTTPException(409, "This conversation is closed.")
         if sender_type == SenderType.STAFF:
-            # Serialize staff replies and timestamp them after waiting for the lock.
-            await db.refresh(conversation, with_for_update=True)
             previous_message = await get_last_staff_message(conversation_id, db)
             message.created_at = func.clock_timestamp()
 

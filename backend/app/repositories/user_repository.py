@@ -54,3 +54,16 @@ async def get_agents_for_inbox(inbox_id: UUID, db: AsyncSession) -> list[User]:
     result = await db.scalars(statement)
 
     return list(result.all())
+
+
+async def get_transfer_targets(inbox_id: UUID, db: AsyncSession):
+    members = select(InboxAgent.user_id).where(InboxAgent.inbox_id == inbox_id)
+    result = await db.execute(
+        select(User.id, User.name, User.role)
+        .where(
+            User.is_active,
+            or_(User.role == UserRole.ADMIN, User.all_inbox_access, User.id.in_(members)),
+        )
+        .order_by(User.name, User.id)
+    )
+    return result.mappings().all()

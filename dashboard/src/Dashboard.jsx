@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { getInboxes, getPresence, updatePresence } from './api'
 import Management from './Management'
-import Conversations from './Conversations'
 import './dashboard.css'
+import Conversations from './Conversations'
 
 export function Brand() {
   return (

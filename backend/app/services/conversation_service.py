@@ -16,11 +16,14 @@ from app.repositories.conversation_repository import (
     update_conversation,
 )
 from app.repositories.inbox_repository import get_by_id
+from app.repositories.pre_chat_field_repository import get_inbox_fields
+from app.repositories.visitor_repository import get_visitor_by_id
 from app.schemas.conversation import ConversationFilter
 from app.schemas.transfer import ConversationTransfer
 from app.services.conversation_activity_service import record_activity
 from app.utils.conversation_helpers import check_staff_conversation_access
 from app.websockets.staff_activity import notify_staff
+from app.websockets.websocket import broadcast
 
 
 async def start_conversation(visitor: Visitor, db: AsyncSession) -> Conversation:
@@ -68,6 +71,24 @@ async def list_staff_conversations(
     )
 
 
+async def get_pre_chat_answers(
+    conversation_id: UUID, user: User, db: AsyncSession
+) -> list[dict[str, str]]:
+    conversation = await check_staff_conversation_access(conversation_id, user, db)
+    visitor = await get_visitor_by_id(conversation.visitor_id, db)
+    if not visitor or visitor.inbox_id != conversation.inbox_id:
+        raise HTTPException(404, "Visitor not found")
+
+    answers = visitor.pre_chat_answers
+    if not answers:
+        return []
+
+    fields = await get_inbox_fields(conversation.inbox_id, db)
+    # Keep historical answers even when a field was renamed or removed.
+    labels = dict.fromkeys([field.label for field in fields] + list(answers))
+    return [{"label": label, "value": answers[label]} for label in labels if answers.get(label)]
+
+
 async def update_conversation_status(
     conversation_id: UUID, status: ConversationStatus, user: User, db: AsyncSession
 ) -> Conversation:
@@ -99,6 +120,10 @@ async def update_conversation_status(
         raise
 
     if activity:
+        await broadcast(conversation_id, {
+            "event": "conversation_status",
+            "data": {"conversation_id": str(conversation_id), "status": status.value},
+        })
         await notify_staff(activity)
     return conversation
 

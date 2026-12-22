@@ -5,6 +5,13 @@ const api = axios.create({
   timeout: 10000,
 })
 
+export function conversationSocket(id, token) {
+  const url = new URL(api.getUri({ url: '/ws/conversations/' + id }), window.location.href)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  url.searchParams.set('token', token)
+  return new WebSocket(url)
+}
+
 export async function login(email, password) {
   const { data } = await api.post('/auth/login', { email, password })
   return data

@@ -1,13 +1,15 @@
 from uuid import UUID
 from datetime import datetime, timezone
 
-from fastapi import Depends, HTTPException
+from fastapi import Request, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.security import decode_visitor_token
 from app.models.visitor import Visitor
+from app.repositories.inbox_repository import get_by_id
+from app.utils.widget_helpers import check_allowed_origin
 
 from app.repositories.visitor_repository import get_visitor_by_id
 from app.repositories.visitor_session_repository import get_visitor_session_by_id
@@ -58,6 +60,7 @@ async def authenticate_visitor(token: str, db: AsyncSession) -> Visitor:
 
 
 async def get_current_visitor(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> Visitor:
@@ -69,4 +72,11 @@ async def get_current_visitor(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    return await authenticate_visitor(credentials.credentials, db)
+    visitor = await authenticate_visitor(credentials.credentials, db)
+    origin = request.headers.get("origin")
+    if origin is not None:
+        inbox = await get_by_id(visitor.inbox_id, db)
+        if not inbox or not inbox.is_active:
+            raise HTTPException(403, "Inbox is disabled")
+        check_allowed_origin(inbox, origin)
+    return visitor

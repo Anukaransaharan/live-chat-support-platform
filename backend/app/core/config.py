@@ -11,7 +11,8 @@ class Settings(BaseSettings):
     ADMIN_EMAIL: str
     ADMIN_PASSWORD: str
     WIDGET_HOST: str
-    API_HOST: str   
+    API_HOST: str
+    DASHBOARD_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     VISITOR_TOKEN_EXPIRE_HOURS: int = 24
 
 

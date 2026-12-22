@@ -14,6 +14,7 @@ from app.schemas.conversation import (
     ConversationStatusUpdate,
 )
 from app.services.conversation_service import (
+    get_pre_chat_answers,
     list_staff_conversations,
     transfer_conversation,
     update_conversation_status,
@@ -21,6 +22,8 @@ from app.services.conversation_service import (
 from app.schemas.message import MessageResponse
 from app.services.message_service import get_message_history
 from app.schemas.transfer import ConversationTransfer
+from app.repositories.user_repository import get_transfer_targets
+from app.utils.conversation_helpers import check_staff_conversation_access
 from app.schemas.conversation_activity import ConversationActivityResponse
 from app.services.conversation_activity_service import get_activity_history
 
@@ -48,6 +51,15 @@ async def change_conversation_status(
     return await update_conversation_status(conversation_id, data.status, user, db)
 
 
+@router.get("/{conversation_id}/pre-chat-answers")
+async def pre_chat_answers(
+    conversation_id: UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, str]]:
+    return await get_pre_chat_answers(conversation_id, user, db)
+
+
 @router.get("/{conversation_id}/messages", response_model=list[MessageResponse])
 async def get_staff_messages(
     conversation_id: UUID,
@@ -55,6 +67,16 @@ async def get_staff_messages(
     db: AsyncSession = Depends(get_db),
 ):
     return await get_message_history(conversation_id, user, db)
+
+
+@router.get("/{conversation_id}/transfer-targets")
+async def transfer_targets(
+    conversation_id: UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    conversation = await check_staff_conversation_access(conversation_id, user, db)
+    return await get_transfer_targets(conversation.inbox_id, db)
 
 
 @router.post("/{conversation_id}/transfer", response_model=ConversationResponse)
